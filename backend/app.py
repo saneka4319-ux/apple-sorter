@@ -80,6 +80,8 @@ async def predict(file: UploadFile = File(...)):
                 {
                     "label": label,
                     "confidence": round(conf, 4),
+                    "width": round(width, 1),
+                    "height": round(height, 1),
                     "size": classify_size(width, height),
                     "bbox": [round(x1, 1), round(y1, 1), round(x2, 1), round(y2, 1)],
                 }
