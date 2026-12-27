@@ -47,15 +47,23 @@
         const fontSize = Math.max(13, Math.round(img.width / 55));
         ctx.font = `bold ${fontSize}px Arial`;
 
-        for (const d of data.detections) {
-          const [x1, y1, x2, y2] = d.bbox;
-          const color = colors[d.size] || "#000";
+        const detections = data.detections || [];
+        const counts = { small: 0, medium: 0, large: 0 };
+
+        for (const d of detections) {
+          const [x1, y1, x2, y2] = d.bbox || [0, 0, 0, 0];
+          const widthPx = d.width ?? Math.round(x2 - x1);
+          const heightPx = d.height ?? Math.round(y2 - y1);
+          const size = d.size || "unknown";
+          const color = colors[size] || "#000";
+
+          if (counts[size] !== undefined) counts[size] += 1;
 
           ctx.strokeStyle = color;
           ctx.lineWidth = 3;
           ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
 
-          const label = `${d.size} (${d.width_px}x${d.height_px}px)`;
+          const label = `${d.label ? d.label + " · " : ""}${size} (${widthPx}x${heightPx}px)`;
           const textW = ctx.measureText(label).width;
           const boxH = fontSize + 6;
           const boxY = Math.max(0, y1 - boxH);
@@ -67,12 +75,14 @@
           ctx.fillText(label, x1 + 5, boxY + fontSize);
         }
 
+        const total = data.total ?? data.count ?? detections.length;
+        const c = data.counts || counts;
         const th = data.thresholds_px;
         stats.innerHTML =
-          `Всего: <b>${data.total}</b> | ` +
-          `small: <b>${data.counts.small}</b>, ` +
-          `medium: <b>${data.counts.medium}</b>, ` +
-          `large: <b>${data.counts.large}</b>` +
+          `Всего: <b>${total}</b> | ` +
+          `small: <b>${c.small ?? 0}</b>, ` +
+          `medium: <b>${c.medium ?? 0}</b>, ` +
+          `large: <b>${c.large ?? 0}</b>` +
           (th ? ` <span style="color:#666">(пороги: &lt;${th.small_max} / &lt;${th.medium_max} px)</span>` : "");
       };
       img.src = URL.createObjectURL(file);
