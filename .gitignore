@@ -7,4 +7,5 @@ __pycache__/
 .env
 runs/
 *.log
+.idea/
 "@ | Out-File -Encoding utf8 .gitignore
