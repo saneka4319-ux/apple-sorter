@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Сортировка яблок</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 960px; margin: 24px auto; padding: 0 16px; }
+    .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    #canvas { border: 1px solid #ccc; margin-top: 14px; max-width: 100%; height: auto; }
+    .stats { margin-top: 12px; font-size: 16px; }
+  </style>
+</head>
+<body>
+  <h2>Детектирование и сортировка яблок по размеру</h2>
+  <div class="controls">
+    <input type="file" id="fileInput" accept="image/*">
+    <button id="btn">Проверить</button>
+  </div>
+  <div class="stats" id="stats"></div>
+  <canvas id="canvas"></canvas>
+
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const btn = document.getElementById("btn");
+    const stats = document.getElementById("stats");
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const colors = { small: "#2b8a3e", medium: "#e67700", large: "#c92a2a" };
+
+    btn.addEventListener("click", async () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      const form = new FormData();
+      form.append("file", file);
+
+      const res = await fetch("/predict", { method: "POST", body: form });
+      const data = await res.json();
+
+      const img = new Image();
+      img.onload = () => {
+        canvas.width = img.width;
+        canvas.height = img.height;
+        ctx.drawImage(img, 0, 0);
+
+        const fontSize = Math.max(13, Math.round(img.width / 55));
+        ctx.font = `bold ${fontSize}px Arial`;
+
+        for (const d of data.detections) {
+          const [x1, y1, x2, y2] = d.bbox;
+          const color = colors[d.size] || "#000";
+
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+
+          const label = `${d.size} (${d.width_px}x${d.height_px}px)`;
+          const textW = ctx.measureText(label).width;
+          const boxH = fontSize + 6;
+          const boxY = Math.max(0, y1 - boxH);
+
+          ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
+          ctx.fillRect(x1, boxY, textW + 10, boxH);
+
+          ctx.fillStyle = "#fff";
+          ctx.fillText(label, x1 + 5, boxY + fontSize);
+        }
+
+        const th = data.thresholds_px;
+        stats.innerHTML =
+          `Всего: <b>${data.total}</b> | ` +
+          `small: <b>${data.counts.small}</b>, ` +
+          `medium: <b>${data.counts.medium}</b>, ` +
+          `large: <b>${data.counts.large}</b>` +
+          (th ? ` <span style="color:#666">(пороги: &lt;${th.small_max} / &lt;${th.medium_max} px)</span>` : "");
+      };
+      img.src = URL.createObjectURL(file);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+path: D:/apple-sorter/data
+train: train/images
+val: valid/images
+test: test/images
+
+nc: 1
+names: ["apple"]
